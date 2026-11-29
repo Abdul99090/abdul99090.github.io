@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#4338ca">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>SignAble — sign & voice into action</title>
 <style>
 /* ═══════════════════════════════════════════════════════════
@@ -903,6 +909,30 @@ h1 {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Hand quality readiness pill */
+#hand-quality {
+  font-size: 17px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 100px;
+  display: inline-block;
+  min-height: 20px;
+  margin: 2px 0 8px;
+}
+#hand-quality:empty {
+  display: none;
+}
+#hand-quality[data-state='clear'] {
+  background: var(--c-green-3);
+  color: var(--c-green-8);
+  border: 1px solid var(--c-green-7);
+}
+#hand-quality[data-state='weak'] {
+  background: var(--c-amber-3);
+  color: var(--c-amber-9);
+  border: 1px solid var(--c-amber-7);
+}
 </style>
 </head>
 <body>
@@ -995,6 +1025,7 @@ h1 {
 
     <!-- Detected sign + hold bar -->
     <div id="sign-status" aria-live="polite"></div>
+    <div id="hand-quality" role="status"></div>
     <div id="hold-bar-wrap" aria-hidden="true"><div id="hold-bar"></div></div>
 
     <!-- Demo fallback -->
@@ -1066,6 +1097,7 @@ import { buildActionUrl, DEMO_CONTACTS } from '/lib/actions.js';
 import { appendLog, loadLog } from '/lib/log.js';
 import { matchSign, loadDictionary, saveDictionary, makeTemplate } from '/lib/signs.js';
 import { createHoldTracker } from '/lib/hold.js';
+import { assessHandQuality } from '/lib/handquality.js';
 import { loadContacts, saveContacts, validateContacts, normalisePhone } from '/lib/contacts.js';
 
 // ── Language detection (no language button — design rule) ──────────────────
@@ -1323,6 +1355,12 @@ async function initCamera() {
 // Hold start time for progress bar
 let holdStartTime = null;
 
+// Hand quality tracking (presentation layer only)
+let prevLandmarks = null;
+let lastQualityKey = '';
+
+const handQualityEl = document.getElementById('hand-quality');
+
 function processHandResult(result) {
   // result.landmarks[0] = array of 21 {x,y,z} for first hand; empty array when no hand.
   const landmarks = result.landmarks && result.landmarks[0];
@@ -1332,6 +1370,12 @@ function processHandResult(result) {
     holdBar.style.width = '0%';
     holdStartTime = null;
     holdTracker.feed(null, performance.now());
+    prevLandmarks = null;
+    if (lastQualityKey !== 'none/no-hand') {
+      lastQualityKey = 'none/no-hand';
+      handQualityEl.textContent = '';
+      delete handQualityEl.dataset.state;
+    }
     return;
   }
 
@@ -1358,6 +1402,29 @@ function processHandResult(result) {
     holdBar.style.width = '0%';
     const intent = parseSign(emitted, 'rani', match ? match.score : 1);
     if (intent) submitIntent(intent);
+  }
+
+  // ── Hand quality indicator (presentation only; does not affect matching) ──
+  const lmForQuality = landmarks && landmarks.length ? landmarks : null;
+  const q = assessHandQuality(lmForQuality, prevLandmarks);
+  prevLandmarks = lmForQuality;
+
+  const qKey = q.state + '/' + q.reason;
+  if (qKey !== lastQualityKey) {
+    lastQualityKey = qKey;
+    if (q.state === 'clear') {
+      handQualityEl.textContent = '✋ Hand seen clearly';
+      handQualityEl.dataset.state = 'clear';
+    } else if (q.state === 'weak' && q.reason === 'too-far') {
+      handQualityEl.textContent = '✋ Hand weak — move closer';
+      handQualityEl.dataset.state = 'weak';
+    } else if (q.state === 'weak' && q.reason === 'unstable') {
+      handQualityEl.textContent = '✋ Hand weak — hold steady, add light';
+      handQualityEl.dataset.state = 'weak';
+    } else {
+      handQualityEl.textContent = '';
+      delete handQualityEl.dataset.state;
+    }
   }
 }
 
@@ -1588,6 +1655,13 @@ renderSignList();
 renderContactsForm();
 renderLog();
 initCamera();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js').catch(function () {});
+  });
+}
 </script>
 </body>
 </html>

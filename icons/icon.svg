@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%"   stop-color="#4338ca"/>
+      <stop offset="50%"  stop-color="#7c3aed"/>
+      <stop offset="100%" stop-color="#db2777"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded-square background -->
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+
+  <!-- Brand motif scaled up from 52×52 header SVG to ~400×400, centred in 512×512 -->
+  <!-- Scale factor: 400/52 ≈ 7.692; offset to centre: (512-400)/2 = 56 -->
+  <g transform="translate(56, 56) scale(7.692)">
+
+    <!-- Speech bubble -->
+    <rect x="22" y="2" width="28" height="20" rx="6" fill="rgba(255,255,255,.25)"/>
+    <polygon points="30,22 24,30 38,22" fill="rgba(255,255,255,.25)"/>
+
+    <!-- Dots inside bubble -->
+    <circle cx="29" cy="12" r="2.2" fill="rgba(255,255,255,.85)"/>
+    <circle cx="36" cy="12" r="2.2" fill="rgba(255,255,255,.85)"/>
+    <circle cx="43" cy="12" r="2.2" fill="rgba(255,255,255,.85)"/>
+
+    <!-- Hand (open palm) -->
+    <g transform="translate(1,16)">
+      <!-- Palm -->
+      <rect x="4"  y="18" width="16" height="12" rx="4" fill="rgba(255,255,255,.85)"/>
+      <!-- Fingers -->
+      <rect x="5"  y="7"  width="4"  height="13" rx="2" fill="rgba(255,255,255,.85)"/>
+      <rect x="10" y="4"  width="4"  height="16" rx="2" fill="rgba(255,255,255,.85)"/>
+      <rect x="15" y="6"  width="4"  height="14" rx="2" fill="rgba(255,255,255,.85)"/>
+      <rect x="1"  y="12" width="4"  height="10" rx="2" fill="rgba(255,255,255,.85)"/>
+    </g>
+
+  </g>
+</svg>
