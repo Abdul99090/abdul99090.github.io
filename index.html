@@ -1278,8 +1278,95 @@ const teachCancelBtn    = document.getElementById('teach-cancel-btn');
 const teachCameraNotice = document.getElementById('teach-camera-notice');
 
 // ── Helpers ────────────────────────────────────────────────────────────────
+const VOICE_CLIPS = {
+  "id": {
+    "Dilaksanakan.": "audio/id-executed.mp3",
+    "Konfirmasi harus dari pihak lain, lewat mode sebaliknya.": "audio/id-rejected.mp3",
+    "Selesaikan dulu yang ini.": "audio/id-busy.mp3",
+    "Waktu konfirmasi habis. Tidak ada aksi yang dijalankan.": "audio/id-expired.mp3",
+    "Tidak dikenali. Coba lagi.": "audio/id-unrecognised.mp3",
+    "Tidak ada yang perlu dikonfirmasi saat ini.": "audio/id-nothing.mp3",
+    "Tidak terdengar jelas. Coba lagi.": "audio/id-unclear.mp3",
+    "Rani ingin menelepon. Pihak lain: konfirmasi lewat mode sebaliknya — isyarat \"ya\" atau suara \"ya\".": "audio/id-awaiting-rani-call.mp3",
+    "Rani ingin mengirim lokasi. Pihak lain: konfirmasi lewat mode sebaliknya — isyarat \"ya\" atau suara \"ya\".": "audio/id-awaiting-rani-sendloc.mp3",
+    "Rani ingin membuka WhatsApp. Pihak lain: konfirmasi lewat mode sebaliknya — isyarat \"ya\" atau suara \"ya\".": "audio/id-awaiting-rani-whatsapp.mp3",
+    "Dibatalkan oleh Rani.": "audio/id-cancelled-rani.mp3",
+    "Bu Sari ingin menelepon. Pihak lain: konfirmasi lewat mode sebaliknya — isyarat \"ya\" atau suara \"ya\".": "audio/id-awaiting-sari-call.mp3",
+    "Bu Sari ingin mengirim lokasi. Pihak lain: konfirmasi lewat mode sebaliknya — isyarat \"ya\" atau suara \"ya\".": "audio/id-awaiting-sari-sendloc.mp3",
+    "Bu Sari ingin membuka WhatsApp. Pihak lain: konfirmasi lewat mode sebaliknya — isyarat \"ya\" atau suara \"ya\".": "audio/id-awaiting-sari-whatsapp.mp3",
+    "Dibatalkan oleh Bu Sari.": "audio/id-cancelled-sari.mp3"
+  },
+  "en": {
+    "Done.": "audio/en-executed.mp3",
+    "Confirmation must come from the other person, through the opposite mode.": "audio/en-rejected.mp3",
+    "Finish the current one first.": "audio/en-busy.mp3",
+    "Confirmation time ran out. No action was taken.": "audio/en-expired.mp3",
+    "Not recognised. Try again.": "audio/en-unrecognised.mp3",
+    "Nothing to confirm right now.": "audio/en-nothing.mp3",
+    "Not heard clearly. Try again.": "audio/en-unclear.mp3",
+    "Rani wants to make a call. Other person: confirm through the opposite mode — sign \"yes\" or say \"yes\".": "audio/en-awaiting-rani-call.mp3",
+    "Rani wants to send location. Other person: confirm through the opposite mode — sign \"yes\" or say \"yes\".": "audio/en-awaiting-rani-sendloc.mp3",
+    "Rani wants to open WhatsApp. Other person: confirm through the opposite mode — sign \"yes\" or say \"yes\".": "audio/en-awaiting-rani-whatsapp.mp3",
+    "Cancelled by Rani.": "audio/en-cancelled-rani.mp3",
+    "Bu Sari wants to make a call. Other person: confirm through the opposite mode — sign \"yes\" or say \"yes\".": "audio/en-awaiting-sari-call.mp3",
+    "Bu Sari wants to send location. Other person: confirm through the opposite mode — sign \"yes\" or say \"yes\".": "audio/en-awaiting-sari-sendloc.mp3",
+    "Bu Sari wants to open WhatsApp. Other person: confirm through the opposite mode — sign \"yes\" or say \"yes\".": "audio/en-awaiting-sari-whatsapp.mp3",
+    "Cancelled by Bu Sari.": "audio/en-cancelled-sari.mp3",
+    "SignAble bridges sign language and voice into shared phone actions. A sensitive action only runs when the other person confirms it — that is cross-confirmation.": "audio/en-tut-1.mp3",
+    "The teach flow for \"kirim-lokasi\" is now open below. Hold the sign in front of the camera and press Capture sample three times.": "audio/en-tut-2.mp3",
+    "Hold the sign until the bar fills. The banner shows the pending intent and the ring counts down 60 seconds.": "audio/en-tut-3.mp3",
+    "Switch to Voice Mode and say \"ya\" to confirm. Confirmation from the same mode is refused — it must come from the other person.": "audio/en-tut-4.mp3",
+    "The banner turns green and the action runs. The audit log below records every intent and confirmation — no recordings, only log lines.": "audio/en-tut-5.mp3",
+    "Three rules: same mode confirms nothing; saying or signing \"tidak\" cancels instantly; no confirmation in 60 seconds expires the request.": "audio/en-tut-6.mp3"
+  }
+};
+
+let clipPlayer = null;
+function stopClip() {
+  if (clipPlayer) {
+    try { clipPlayer.pause(); } catch (_) {}
+    clipPlayer = null;
+  }
+}
+
+let _cachedVoices = [];
+if (typeof speechSynthesis !== 'undefined') {
+  speechSynthesis.addEventListener('voiceschanged', () => {
+    _cachedVoices = speechSynthesis.getVoices();
+  });
+}
+function synthSpeak(text, lang) {
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang;
+    u.rate = 0.95;
+    u.pitch = 1.0;
+    const primary = lang.split('-')[0].toLowerCase();
+    const candidates = (_cachedVoices.length ? _cachedVoices : speechSynthesis.getVoices())
+      .filter((v) => v.lang.toLowerCase().startsWith(primary));
+    if (candidates.length) {
+      u.voice = candidates.find((v) => /google/i.test(v.name))
+             || candidates.find((v) => /natural|neural/i.test(v.name))
+             || candidates[0];
+    }
+    speechSynthesis.speak(u);
+  } catch (_) {}
+}
 function speak(text) {
-  try { const u = new SpeechSynthesisUtterance(text); u.lang = PACKS[detected].speechLang; speechSynthesis.speak(u); } catch {}
+  const clip = VOICE_CLIPS[detected] && VOICE_CLIPS[detected][text];
+  if (clip) {
+    stopClip();
+    try { speechSynthesis.cancel(); } catch (_) {}
+    const audio = new Audio(clip);
+    clipPlayer = audio;
+    audio.addEventListener('error', () => { if (clipPlayer === audio) { clipPlayer = null; synthSpeak(text, PACKS[detected].speechLang); } });
+    const p = audio.play();
+    if (p && typeof p.then === 'function') {
+      p.catch(() => { if (clipPlayer === audio) { clipPlayer = null; synthSpeak(text, PACKS[detected].speechLang); } });
+    }
+  } else {
+    synthSpeak(text, PACKS[detected].speechLang);
+  }
 }
 function show(text) { banner.textContent = text; }
 function announceBoth(displayText, spokenText) { show(displayText); speak(spokenText !== undefined ? spokenText : displayText); }
@@ -1869,11 +1956,20 @@ const tutExitBtn      = document.getElementById('tut-exit');
 const tutorialBtn     = document.getElementById('tutorial-btn');
 
 function tutorialSpeak(text) {
-  try {
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'en-US';
-    speechSynthesis.speak(u);
-  } catch (_) {}
+  const clip = VOICE_CLIPS.en && VOICE_CLIPS.en[text];
+  if (clip) {
+    stopClip();
+    try { speechSynthesis.cancel(); } catch (_) {}
+    const audio = new Audio(clip);
+    clipPlayer = audio;
+    audio.addEventListener('error', () => { if (clipPlayer === audio) { clipPlayer = null; synthSpeak(text, 'en-US'); } });
+    const p = audio.play();
+    if (p && typeof p.then === 'function') {
+      p.catch(() => { if (clipPlayer === audio) { clipPlayer = null; synthSpeak(text, 'en-US'); } });
+    }
+  } else {
+    synthSpeak(text, 'en-US');
+  }
 }
 
 function runOnShow(key) {
@@ -1916,6 +2012,7 @@ function closeTutorial() {
   tutorialPanel.hidden = true;
   tutIndex = -1;
   try { speechSynthesis.cancel(); } catch (_) {}
+  stopClip();
 }
 
 tutorialBtn.onclick = openTutorial;
