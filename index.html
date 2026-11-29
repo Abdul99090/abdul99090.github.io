@@ -1,0 +1,1593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SignAble — sign & voice into action</title>
+<style>
+/* ═══════════════════════════════════════════════════════════
+   DESIGN TOKENS
+═══════════════════════════════════════════════════════════ */
+:root {
+  color-scheme: light dark;
+
+  /* Palette */
+  --c-indigo-5:  #1e1b4b;
+  --c-indigo-6:  #312e81;
+  --c-indigo-7:  #3730a3;
+  --c-indigo-8:  #4338ca;
+  --c-indigo-9:  #4f46e5;
+  --c-indigo-10: #6366f1;
+  --c-indigo-11: #818cf8;
+  --c-indigo-12: #c7d2fe;
+
+  --c-amber-3:  #fef3c7;
+  --c-amber-7:  #d97706;
+  --c-amber-8:  #b45309;
+  --c-amber-9:  #92400e;
+
+  --c-green-3:  #d1fae5;
+  --c-green-7:  #059669;
+  --c-green-8:  #047857;
+
+  --c-rose-3:   #ffe4e6;
+  --c-rose-7:   #e11d48;
+  --c-rose-8:   #be123c;
+
+  --c-orange-3: #ffedd5;
+  --c-orange-7: #ea580c;
+
+  --c-slate-0:  #f8fafc;
+  --c-slate-1:  #f1f5f9;
+  --c-slate-2:  #e2e8f0;
+  --c-slate-3:  #cbd5e1;
+  --c-slate-4:  #94a3b8;
+  --c-slate-7:  #334155;
+  --c-slate-8:  #1e293b;
+  --c-slate-9:  #0f172a;
+
+  /* Semantic tokens — light mode */
+  --bg-page:        var(--c-slate-0);
+  --bg-card:        #ffffff;
+  --bg-card-alt:    var(--c-slate-1);
+  --bg-header:      linear-gradient(135deg, #4338ca 0%, #7c3aed 50%, #db2777 100%);
+  --bg-header-text: #ffffff;
+  --bg-input:       #ffffff;
+
+  --text-primary:   var(--c-slate-8);
+  --text-muted:     var(--c-slate-4);
+  --text-inverse:   #ffffff;
+
+  --border:         var(--c-slate-2);
+  --border-focus:   var(--c-indigo-9);
+  --shadow-sm:      0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+  --shadow-md:      0 4px 12px rgba(0,0,0,.10), 0 2px 4px rgba(0,0,0,.06);
+  --shadow-lg:      0 8px 24px rgba(0,0,0,.12), 0 4px 8px rgba(0,0,0,.08);
+
+  --pill-on-bg:     var(--c-indigo-9);
+  --pill-on-text:   #ffffff;
+  --pill-off-bg:    var(--c-slate-1);
+  --pill-off-text:  var(--c-slate-7);
+
+  --radius-sm:  8px;
+  --radius-md:  14px;
+  --radius-lg:  20px;
+  --radius-xl:  28px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-page:     var(--c-slate-9);
+    --bg-card:     var(--c-slate-8);
+    --bg-card-alt: #1a2234;
+    --bg-input:    var(--c-slate-7);
+
+    --text-primary:  #e2e8f0;
+    --text-muted:    var(--c-slate-4);
+
+    --border:        #2d3748;
+    --shadow-sm:     0 1px 3px rgba(0,0,0,.3);
+    --shadow-md:     0 4px 12px rgba(0,0,0,.4);
+    --shadow-lg:     0 8px 24px rgba(0,0,0,.5);
+
+    --pill-off-bg:   var(--c-slate-7);
+    --pill-off-text: var(--c-slate-2);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  margin: 0;
+  padding: 0 0 40px;
+  background: var(--bg-page);
+  color: var(--text-primary);
+  max-width: 720px;
+  margin-inline: auto;
+  min-height: 100vh;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   HEADER BAND
+═══════════════════════════════════════════════════════════ */
+.site-header {
+  background: var(--bg-header);
+  padding: 28px 20px 24px;
+  margin-bottom: 20px;
+  border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.header-brand svg {
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,.2));
+}
+
+h1 {
+  font-size: 32px;
+  font-weight: 800;
+  margin: 0;
+  color: var(--bg-header-text);
+  letter-spacing: -0.5px;
+}
+
+.tagline {
+  font-size: 17px;
+  color: rgba(255,255,255,.85);
+  margin: 2px 0 0;
+}
+
+/* Persona cards */
+.persona-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.persona-card {
+  flex: 1;
+  min-width: 140px;
+  background: rgba(255,255,255,.12);
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  backdrop-filter: blur(4px);
+}
+
+.persona-icon {
+  font-size: 26px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.persona-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.persona-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.2;
+}
+
+.persona-desc {
+  font-size: 12px;
+  color: rgba(255,255,255,.75);
+  line-height: 1.3;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   CONTENT WRAPPER
+═══════════════════════════════════════════════════════════ */
+.content {
+  padding: 0 16px;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   CARDS (generic section wrapper)
+═══════════════════════════════════════════════════════════ */
+.card {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: 20px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   MODE PILL TOGGLE
+═══════════════════════════════════════════════════════════ */
+.mode-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.mode-pill {
+  display: flex;
+  background: var(--bg-card-alt);
+  border-radius: 100px;
+  padding: 4px;
+  gap: 2px;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
+}
+
+/* Override the .row button styles for the pill buttons */
+.mode-pill button {
+  font-size: 17px;
+  padding: 10px 22px;
+  border-radius: 100px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--pill-off-text);
+  font-weight: 600;
+  transition: background 0.18s, color 0.18s, box-shadow 0.18s, transform 0.1s;
+  position: relative;
+}
+
+.mode-pill button:hover {
+  background: rgba(99,102,241,.12);
+}
+
+.mode-pill button:active {
+  transform: scale(0.96);
+}
+
+.mode-pill button[aria-pressed="true"] {
+  background: var(--pill-on-bg);
+  color: var(--pill-on-text);
+  box-shadow: var(--shadow-sm);
+}
+
+.mode-pill button:focus-visible {
+  outline: 3px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+#lang-indicator {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   BANNER — STATE CARD
+═══════════════════════════════════════════════════════════ */
+#banner {
+  font-size: 26px;
+  font-weight: 700;
+  padding: 20px 22px;
+  border-radius: var(--radius-lg);
+  background: var(--c-amber-3);
+  color: var(--c-slate-8);
+  min-height: 70px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-md);
+  border: 2px solid transparent;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  /* animation is re-triggered via animation-name change per data-state */
+  animation: none;
+  transition: background 0.25s, border-color 0.25s, color 0.25s;
+}
+
+#banner:empty {
+  display: none;
+}
+
+/* awaiting_confirm — amber pulse */
+#banner[data-state="awaiting_confirm"] {
+  background: var(--c-amber-3);
+  border-color: var(--c-amber-7);
+  color: var(--c-amber-9);
+  animation: banner-pulse 1.6s ease-in-out infinite;
+}
+
+/* executed — green pop */
+#banner[data-state="executed"] {
+  background: var(--c-green-3);
+  border-color: var(--c-green-7);
+  color: var(--c-green-8);
+  animation: banner-pop 0.4s cubic-bezier(0.34,1.56,0.64,1) forwards;
+}
+
+/* cancelled / expired — rose fade-slide */
+#banner[data-state="cancelled"],
+#banner[data-state="expired"] {
+  background: var(--c-rose-3);
+  border-color: var(--c-rose-7);
+  color: var(--c-rose-8);
+  animation: banner-slide-out 0.3s ease forwards;
+}
+
+/* confirm_rejected / busy — orange */
+#banner[data-state="confirm_rejected"],
+#banner[data-state="busy"] {
+  background: var(--c-orange-3);
+  border-color: var(--c-orange-7);
+  color: var(--c-orange-7);
+  animation: banner-shake 0.35s ease forwards;
+}
+
+/* unrecognised / nothing_to_confirm — neutral */
+#banner[data-state="unrecognised"],
+#banner[data-state="nothing_to_confirm"] {
+  background: var(--bg-card-alt);
+  border-color: var(--border);
+  color: var(--text-primary);
+  animation: banner-fade-in 0.25s ease forwards;
+}
+
+@keyframes banner-pulse {
+  0%,100% { transform: scale(1);    box-shadow: var(--shadow-md); }
+  50%      { transform: scale(1.01); box-shadow: 0 6px 20px rgba(217,119,6,.3); }
+}
+
+@keyframes banner-pop {
+  0%   { transform: scale(0.92); opacity: .7; }
+  60%  { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1);    opacity: 1; }
+}
+
+@keyframes banner-slide-out {
+  0%   { transform: translateY(0);    opacity: 1; }
+  100% { transform: translateY(4px);  opacity: .85; }
+}
+
+@keyframes banner-shake {
+  0%,100% { transform: translateX(0); }
+  25%     { transform: translateX(-5px); }
+  75%     { transform: translateX(5px); }
+}
+
+@keyframes banner-fade-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   COUNTDOWN RING
+═══════════════════════════════════════════════════════════ */
+.countdown-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  margin-bottom: 16px;
+}
+
+#countdown {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--c-amber-8);
+  min-height: 36px;
+  /* the element is kept as-is for JS; SVG ring wraps around it */
+}
+
+#countdown:empty {
+  display: none;
+}
+
+.countdown-ring-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.countdown-ring-wrap #countdown {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+#countdown-ring svg {
+  transform: rotate(-90deg);
+}
+
+#countdown-ring-bg {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 4;
+}
+
+#countdown-ring-fg {
+  fill: none;
+  stroke: var(--c-amber-7);
+  stroke-width: 4;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.5s linear;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   SIGN PANEL
+═══════════════════════════════════════════════════════════ */
+
+/* Camera */
+#camera-wrap {
+  position: relative;
+  margin-bottom: 14px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+  background: #000;
+  aspect-ratio: 4/3;
+  max-width: 480px;
+}
+
+#camera-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: var(--radius-md);
+  background: #000;
+}
+
+#camera-error {
+  font-size: 18px;
+  color: var(--c-rose-8);
+  background: var(--c-rose-3);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  display: none;
+  border: 1px solid var(--c-rose-7);
+}
+
+#sign-status {
+  font-size: 24px;
+  font-weight: 700;
+  margin: 8px 0 6px;
+  min-height: 36px;
+  color: var(--text-primary);
+}
+
+/* Hold bar — gradient + shimmer */
+#hold-bar-wrap {
+  height: 10px;
+  background: var(--border);
+  border-radius: 100px;
+  width: 100%;
+  max-width: 480px;
+  margin-bottom: 12px;
+  overflow: hidden;
+  position: relative;
+}
+
+#hold-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--c-indigo-9), var(--c-indigo-10), #a855f7);
+  border-radius: 100px;
+  transition: width 0.05s linear;
+  position: relative;
+  overflow: hidden;
+}
+
+#hold-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,.35) 50%, transparent 100%);
+  transform: translateX(-100%);
+  animation: shimmer 1.2s infinite;
+}
+
+@keyframes shimmer {
+  to { transform: translateX(200%); }
+}
+
+/* Demo fallback */
+#demo-fallback {
+  margin-bottom: 14px;
+}
+
+#demo-fallback summary {
+  font-size: 17px;
+  cursor: pointer;
+  color: var(--c-indigo-10);
+  font-weight: 600;
+  padding: 6px 0;
+}
+
+.signs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.signs button,
+.sign-row button {
+  font-size: 17px;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border);
+  background: var(--bg-card-alt);
+  cursor: pointer;
+  color: var(--text-primary);
+  font-weight: 600;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s, box-shadow 0.15s;
+}
+
+.signs button:hover,
+.sign-row button:hover {
+  background: rgba(99,102,241,.1);
+  border-color: var(--c-indigo-10);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.signs button:active,
+.sign-row button:active {
+  transform: translateY(0) scale(0.97);
+}
+
+.signs button:focus-visible,
+.sign-row button:focus-visible {
+  outline: 3px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   TEACH SECTION
+═══════════════════════════════════════════════════════════ */
+#teach-section {
+  margin-bottom: 4px;
+}
+
+#teach-section h2 {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0 0 14px;
+  color: var(--text-primary);
+}
+
+/* Sign rows as cards with hover lift */
+.sign-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+  background: var(--bg-card-alt);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  transition: box-shadow 0.15s, transform 0.15s;
+}
+
+.sign-row:hover {
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
+}
+
+.sign-label {
+  font-size: 18px;
+  min-width: 120px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.sign-status-pill {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 100px;
+  letter-spacing: 0.01em;
+  animation: pill-pop-in 0.3s cubic-bezier(0.34,1.56,0.64,1) both;
+}
+
+@keyframes pill-pop-in {
+  from { transform: scale(0.7); opacity: 0; }
+  to   { transform: scale(1);   opacity: 1; }
+}
+
+.pill-taught {
+  background: var(--c-green-3);
+  color: var(--c-green-8);
+  border: 1px solid var(--c-green-7);
+}
+
+.pill-untaught {
+  background: var(--c-rose-3);
+  color: var(--c-rose-8);
+  border: 1px solid var(--c-rose-7);
+}
+
+/* Teach capture box */
+#teach-active {
+  background: linear-gradient(135deg, #eff6ff, #faf5ff);
+  border-radius: var(--radius-md);
+  padding: 18px;
+  margin-top: 12px;
+  display: none;
+  border: 1.5px solid #c7d2fe;
+  box-shadow: var(--shadow-sm);
+}
+
+@media (prefers-color-scheme: dark) {
+  #teach-active {
+    background: linear-gradient(135deg, #1e2a4a, #2d1b4a);
+    border-color: #3730a3;
+  }
+}
+
+#teach-active h3 {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0 0 10px;
+  color: var(--text-primary);
+}
+
+#teach-progress {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 14px;
+  color: var(--text-primary);
+}
+
+#teach-capture-btn {
+  font-size: 20px;
+  padding: 14px 22px;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: var(--c-indigo-9);
+  color: #fff;
+  cursor: pointer;
+  font-weight: 700;
+  transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+  box-shadow: var(--shadow-sm);
+}
+
+#teach-capture-btn:hover {
+  background: var(--c-indigo-8);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+#teach-capture-btn:active {
+  transform: scale(0.96);
+}
+
+#teach-capture-btn:focus-visible {
+  outline: 3px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+#teach-cancel-btn {
+  font-size: 17px;
+  padding: 12px 18px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border);
+  background: transparent;
+  cursor: pointer;
+  margin-left: 10px;
+  color: var(--text-muted);
+  font-weight: 600;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+#teach-cancel-btn:hover {
+  border-color: var(--c-rose-7);
+  color: var(--c-rose-7);
+}
+
+#teach-cancel-btn:focus-visible {
+  outline: 3px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+#teach-camera-notice {
+  font-size: 17px;
+  color: var(--c-rose-8);
+  display: none;
+  margin-top: 10px;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   VOICE PANEL
+═══════════════════════════════════════════════════════════ */
+#listen.big {
+  font-size: 20px;
+  padding: 16px 28px;
+  border-radius: 100px;
+  border: 2px solid var(--c-indigo-9);
+  background: var(--c-indigo-9);
+  color: #fff;
+  cursor: pointer;
+  font-weight: 700;
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  margin: 0 auto 16px;
+  text-align: center;
+  transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+  box-shadow: var(--shadow-md);
+}
+
+#listen.big:hover {
+  background: var(--c-indigo-8);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-lg);
+}
+
+#listen.big:active {
+  transform: scale(0.97);
+}
+
+#listen.big:focus-visible {
+  outline: 3px solid var(--border-focus);
+  outline-offset: 3px;
+}
+
+#heard {
+  font-size: 20px;
+  color: var(--text-primary);
+  min-height: 30px;
+  text-align: center;
+  margin: 0 0 8px;
+}
+
+#heard.interim {
+  opacity: .6;
+  font-style: italic;
+}
+
+.note {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+#voice-note {
+  font-size: 14px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   CONTACTS
+═══════════════════════════════════════════════════════════ */
+#contacts-section h2 {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0 0 6px;
+  color: var(--text-primary);
+}
+
+.contact-form {
+  background: var(--bg-card-alt);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+}
+
+.contact-form label {
+  font-size: 16px;
+  font-weight: 700;
+  display: block;
+  margin-bottom: 8px;
+  color: var(--text-primary);
+}
+
+.contact-form input {
+  font-size: 18px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  width: 100%;
+  margin-bottom: 8px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.contact-form input:focus {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px rgba(99,102,241,.2);
+  outline: none;
+}
+
+#contacts-save-btn {
+  font-size: 18px;
+  padding: 14px 24px;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: var(--c-green-7);
+  color: #fff;
+  cursor: pointer;
+  font-weight: 700;
+  transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+  box-shadow: var(--shadow-sm);
+}
+
+#contacts-save-btn:hover {
+  background: var(--c-green-8);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+#contacts-save-btn:active {
+  transform: scale(0.97);
+}
+
+#contacts-save-btn:focus-visible {
+  outline: 3px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+#contacts-status {
+  font-size: 16px;
+  font-weight: 600;
+  margin-top: 10px;
+  min-height: 24px;
+}
+
+.demo-badge {
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--c-amber-3);
+  color: var(--c-amber-9);
+  border-radius: 100px;
+  padding: 2px 8px;
+  margin-left: 8px;
+  vertical-align: middle;
+  letter-spacing: 0.05em;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   AUDIT LOG
+═══════════════════════════════════════════════════════════ */
+#log-title {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0 0 10px;
+  color: var(--text-primary);
+}
+
+#log {
+  font-size: 13px;
+  color: var(--text-muted);
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   CONTACTS DESC
+═══════════════════════════════════════════════════════════ */
+#contacts-desc {
+  font-size: 15px;
+  color: var(--text-muted);
+  margin: 0 0 12px;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   PREFERS-REDUCED-MOTION — kill all non-essential animations
+═══════════════════════════════════════════════════════════ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- ══ HEADER ══ -->
+<header class="site-header">
+  <div class="header-brand">
+    <!-- Inline SVG brand motif: hand + speech bubble -->
+    <svg width="52" height="52" viewBox="0 0 52 52" fill="none" aria-hidden="true" focusable="false">
+      <!-- Speech bubble -->
+      <rect x="22" y="2" width="28" height="20" rx="6" fill="rgba(255,255,255,.25)"/>
+      <polygon points="30,22 24,30 38,22" fill="rgba(255,255,255,.25)"/>
+      <!-- Dots inside bubble -->
+      <circle cx="29" cy="12" r="2.2" fill="rgba(255,255,255,.85)"/>
+      <circle cx="36" cy="12" r="2.2" fill="rgba(255,255,255,.85)"/>
+      <circle cx="43" cy="12" r="2.2" fill="rgba(255,255,255,.85)"/>
+      <!-- Hand (open palm) -->
+      <g transform="translate(1,16)">
+        <!-- Palm -->
+        <rect x="4" y="18" width="16" height="12" rx="4" fill="rgba(255,255,255,.85)"/>
+        <!-- Fingers -->
+        <rect x="5"  y="7"  width="4" height="13" rx="2" fill="rgba(255,255,255,.85)"/>
+        <rect x="10" y="4"  width="4" height="16" rx="2" fill="rgba(255,255,255,.85)"/>
+        <rect x="15" y="6"  width="4" height="14" rx="2" fill="rgba(255,255,255,.85)"/>
+        <rect x="1"  y="12" width="4" height="10" rx="2" fill="rgba(255,255,255,.85)"/>
+      </g>
+    </svg>
+    <div>
+      <h1>SignAble</h1>
+    </div>
+  </div>
+  <p class="tagline" id="tagline"></p>
+
+  <!-- Persona cards (presentational only) -->
+  <div class="persona-row" aria-hidden="true">
+    <div class="persona-card">
+      <span class="persona-icon">🤟</span>
+      <div class="persona-info">
+        <span class="persona-name">Rani, 28</span>
+        <span class="persona-desc">Deaf · signs to camera</span>
+      </div>
+    </div>
+    <div class="persona-card">
+      <span class="persona-icon">🎤</span>
+      <div class="persona-info">
+        <span class="persona-name">Bu Sari, 62</span>
+        <span class="persona-desc">Blind · speaks &amp; listens</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="content">
+
+<!-- ══ MODE TOGGLE ══ -->
+<div class="mode-row">
+  <div class="mode-pill">
+    <button id="mode-sign" aria-pressed="true"></button>
+    <button id="mode-voice" aria-pressed="false"></button>
+  </div>
+  <span id="lang-indicator" role="status"></span>
+</div>
+
+<!-- ══ BANNER ══ -->
+<div id="banner" role="status"></div>
+
+<!-- ══ COUNTDOWN — ring wraps the existing #countdown element ══ -->
+<div class="countdown-wrap">
+  <div class="countdown-ring-wrap" id="countdown-ring">
+    <svg width="80" height="80" viewBox="0 0 80 80" aria-hidden="true" focusable="false">
+      <circle id="countdown-ring-bg" cx="40" cy="40" r="34"/>
+      <circle id="countdown-ring-fg" cx="40" cy="40" r="34"
+              stroke-dasharray="213.6"
+              stroke-dashoffset="0"/>
+    </svg>
+    <div id="countdown" role="status" aria-live="polite"></div>
+  </div>
+</div>
+
+<!-- ══ SIGN PANEL ══ -->
+<section id="panel-sign">
+  <div class="card">
+    <!-- Camera error banner -->
+    <div id="camera-error" role="alert"></div>
+
+    <!-- Live camera preview -->
+    <div id="camera-wrap">
+      <video id="camera-video" autoplay playsinline muted></video>
+    </div>
+
+    <!-- Detected sign + hold bar -->
+    <div id="sign-status" aria-live="polite"></div>
+    <div id="hold-bar-wrap" aria-hidden="true"><div id="hold-bar"></div></div>
+
+    <!-- Demo fallback -->
+    <details id="demo-fallback" hidden>
+      <summary id="demo-fallback-label">🎮 Demo without camera</summary>
+      <div class="signs" id="sign-buttons"></div>
+    </details>
+  </div>
+
+  <!-- Teach-a-sign section -->
+  <section id="teach-section" class="card">
+    <h2 id="teach-heading"></h2>
+    <div id="sign-list"></div>
+
+    <div id="teach-active">
+      <h3 id="teach-active-title"></h3>
+      <div id="teach-progress"></div>
+      <button id="teach-capture-btn"></button>
+      <button id="teach-cancel-btn"></button>
+      <p id="teach-camera-notice"></p>
+    </div>
+  </section>
+</section>
+
+<!-- ══ VOICE PANEL ══ -->
+<section id="panel-voice" hidden>
+  <div class="card" style="text-align:center">
+    <button class="big" id="listen"></button>
+    <p id="heard" class="note"></p>
+    <p class="note" id="voice-note"></p>
+  </div>
+</section>
+
+<!-- ══ CONTACTS SETUP ══ -->
+<section id="contacts-section" class="card">
+  <h2 id="contacts-heading">Family Contacts</h2>
+  <p id="contacts-desc"></p>
+  <div class="contact-form">
+    <label id="contacts-rani-label" for="contact-rani-name">Rani</label>
+    <input id="contact-rani-name" type="text" autocomplete="name" placeholder="Name">
+    <input id="contact-rani-phone" type="tel" autocomplete="tel" placeholder="Phone number (e.g. 6281200000001)">
+  </div>
+  <div class="contact-form">
+    <label id="contacts-sari-label" for="contact-sari-name">Bu Sari</label>
+    <input id="contact-sari-name" type="text" autocomplete="name" placeholder="Name">
+    <input id="contact-sari-phone" type="tel" autocomplete="tel" placeholder="Phone number (e.g. 6281200000002)">
+  </div>
+  <button id="contacts-save-btn">💾 Save Contacts</button>
+  <div id="contacts-status"></div>
+</section>
+
+<!-- ══ AUDIT LOG ══ -->
+<div class="card">
+  <h2 style="font-size:20px" id="log-title"></h2>
+  <div id="log"></div>
+</div>
+
+</div><!-- /.content -->
+
+<!-- ══ MediaPipe Tasks Vision from jsDelivr CDN ══
+     Both URLs must be from the same package version.
+     Using @0.10.14 — a stable release with the Tasks API. -->
+
+<script type="module">
+import { parseSign, SIGN_IDS } from '/lib/intents.js';
+import { parseVoiceAny, candidateLangs, PACKS, NAMES } from '/lib/lang.js';
+import { createRouter, EXPIRY_MS } from '/lib/router.js';
+import { buildActionUrl, DEMO_CONTACTS } from '/lib/actions.js';
+import { appendLog, loadLog } from '/lib/log.js';
+import { matchSign, loadDictionary, saveDictionary, makeTemplate } from '/lib/signs.js';
+import { createHoldTracker } from '/lib/hold.js';
+import { loadContacts, saveContacts, validateContacts, normalisePhone } from '/lib/contacts.js';
+
+// ── Language detection (no language button — design rule) ──────────────────
+let detected = (navigator.language || 'id').toLowerCase().split('-')[0];
+if (!PACKS[detected]) detected = 'id';
+// S() = display strings: always English (on-screen UI is permanently English).
+// V() = spoken strings: detected pack (Bu Sari hears answers in her language).
+const S = () => PACKS.en.ui;
+const V = () => PACKS[detected].ui;
+
+// ── Contacts — load from storage, fall back to DEMO_CONTACTS ──────────────
+// activeContacts is what gets passed to buildActionUrl at execution time.
+// When null, DEMO_CONTACTS are used and marked [DEMO] in the UI.
+let activeContacts = null; // set to live contacts when user saves them
+
+function getContacts() { return activeContacts || DEMO_CONTACTS; }
+function usingDemoContacts() { return !activeContacts; }
+
+// ── Countdown state ───────────────────────────────────────────────────────
+let countdownInterval = null;
+const countdownEl = document.getElementById('countdown');
+
+// SVG ring constants
+const RING_CIRCUMFERENCE = 213.6; // 2 * π * 34
+const ringFg = document.getElementById('countdown-ring-fg');
+
+function startCountdown(sinceMs) {
+  stopCountdown();
+  function tick() {
+    const remaining = Math.max(0, Math.ceil((EXPIRY_MS - (Date.now() - sinceMs)) / 1000));
+    countdownEl.textContent = remaining > 0 ? `⏱ ${remaining}s` : '';
+    // Update SVG ring: drain from full to empty over EXPIRY_MS
+    const fraction = Math.max(0, (EXPIRY_MS - (Date.now() - sinceMs)) / EXPIRY_MS);
+    ringFg.setAttribute('stroke-dashoffset', String(RING_CIRCUMFERENCE * (1 - fraction)));
+  }
+  tick();
+  countdownInterval = setInterval(tick, 500);
+}
+function stopCountdown() {
+  if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
+  countdownEl.textContent = '';
+  ringFg.setAttribute('stroke-dashoffset', '0');
+}
+
+// ── UI element refs ────────────────────────────────────────────────────────
+const banner       = document.getElementById('banner');
+const logEl        = document.getElementById('log');
+const signStatus   = document.getElementById('sign-status');
+const holdBar      = document.getElementById('hold-bar');
+const cameraError  = document.getElementById('camera-error');
+const demoFallback = document.getElementById('demo-fallback');
+const signList     = document.getElementById('sign-list');
+const teachActive  = document.getElementById('teach-active');
+const teachActiveTitle  = document.getElementById('teach-active-title');
+const teachProgress     = document.getElementById('teach-progress');
+const teachCaptureBtn   = document.getElementById('teach-capture-btn');
+const teachCancelBtn    = document.getElementById('teach-cancel-btn');
+const teachCameraNotice = document.getElementById('teach-camera-notice');
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function speak(text) {
+  try { const u = new SpeechSynthesisUtterance(text); u.lang = PACKS[detected].speechLang; speechSynthesis.speak(u); } catch {}
+}
+function show(text) { banner.textContent = text; }
+function announceBoth(displayText, spokenText) { show(displayText); speak(spokenText !== undefined ? spokenText : displayText); }
+function renderLog() {
+  logEl.textContent = loadLog().slice(-12).map((e) =>
+    `${new Date(e.ts).toLocaleTimeString('en-GB')} — ${e.type || ''} ${e.result || ''}${e.confirmedBy ? ' (confirmed by: ' + e.confirmedBy + ')' : ''}`
+  ).join('\n');
+}
+
+function applyStrings() {
+  document.documentElement.lang = 'en';
+  document.getElementById('tagline').textContent        = S().tagline;
+  document.getElementById('mode-sign').textContent      = S().modeSign;
+  document.getElementById('mode-voice').textContent     = S().modeVoice;
+  document.getElementById('lang-indicator').textContent = `🌐 ${S().langName}: ${PACKS[detected].label}`;
+  document.getElementById('listen').textContent         = S().listen;
+  document.getElementById('log-title').textContent      = S().logTitle;
+  document.getElementById('voice-note').textContent     = 'Just speak — the app detects your language and answers out loud in it. The screen always stays in English.';
+  document.getElementById('teach-heading').textContent  = 'Teach your signs';
+  teachCaptureBtn.textContent = '📸 Capture sample';
+  teachCancelBtn.textContent  = 'Cancel';
+  document.getElementById('contacts-heading').textContent   = 'Family Contacts';
+  document.getElementById('contacts-save-btn').textContent  = '💾 Save Contacts';
+  document.getElementById('contact-rani-name').placeholder  = 'Name';
+  document.getElementById('contact-sari-name').placeholder  = 'Name';
+}
+
+// ── Router ─────────────────────────────────────────────────────────────────
+const router = createRouter({
+  execute: (intent) => buildActionUrl(intent, getContacts(), window.__geo || null),
+  log: (entry) => { appendLog(entry); renderLog(); },
+  announce: (kind, { intent, url, by } = {}) => {
+    // JS hook 1: set/clear banner.dataset.state for CSS state-driven styling
+    if (kind) {
+      // Force animation re-trigger by briefly clearing the attribute
+      banner.removeAttribute('data-state');
+      void banner.offsetWidth; // reflow to restart animation
+      banner.dataset.state = kind;
+    }
+
+    const s = S();
+    const v = V();
+    if (kind === 'awaiting_confirm') {
+      announceBoth(s.awaiting(NAMES[intent.actor], s.actions[intent.type]), v.awaiting(NAMES[intent.actor], v.actions[intent.type]));
+      startCountdown(Date.now());
+    }
+    if (kind === 'executed') { stopCountdown(); show(s.executed(s.actions[intent.type])); speak(v.executedSpoken); if (url) window.open(url, '_blank'); }
+    if (kind === 'cancelled') { stopCountdown(); announceBoth(s.cancelled(NAMES[by]), v.cancelled(NAMES[by])); }
+    if (kind === 'confirm_rejected') announceBoth(s.rejected, v.rejected);
+    if (kind === 'busy') announceBoth(s.busy, v.busy);
+    if (kind === 'expired') { stopCountdown(); announceBoth(s.expired, v.expired); }
+    if (kind === 'unrecognised') announceBoth(s.unrecognised, v.unrecognised);
+    if (kind === 'nothing_to_confirm') announceBoth(s.nothingToConfirm, v.nothingToConfirm);
+
+    // Clear data-state when banner is emptied
+    if (!banner.textContent) {
+      delete banner.dataset.state;
+    }
+  },
+});
+setInterval(() => router.tick(), 1000);
+if (navigator.geolocation) {
+  navigator.geolocation.getCurrentPosition(
+    (p) => { window.__geo = { lat: p.coords.latitude, lng: p.coords.longitude }; },
+    () => {}
+  );
+}
+
+// ── Submit helper: refresh geolocation for SEND_LOCATION ──────────────────
+function submitIntent(intent) {
+  if (!intent) return;
+  if (intent.type === 'SEND_LOCATION' && navigator.geolocation) {
+    // Try to get a fresh position; fall back to cached or null (R3.2).
+    navigator.geolocation.getCurrentPosition(
+      (p) => { window.__geo = { lat: p.coords.latitude, lng: p.coords.longitude }; router.submit(intent); },
+      ()  => { router.submit(intent); }, // proceed with cached/null — honest fallback
+      { timeout: 5000, maximumAge: 30_000 }
+    );
+  } else {
+    router.submit(intent);
+  }
+}
+
+// ── Mode switch ────────────────────────────────────────────────────────────
+let actor = 'rani';
+const bSign = document.getElementById('mode-sign');
+const bVoice = document.getElementById('mode-voice');
+function setMode(sign) {
+  actor = sign ? 'rani' : 'sari';
+  bSign.setAttribute('aria-pressed', String(sign));
+  bVoice.setAttribute('aria-pressed', String(!sign));
+  document.getElementById('panel-sign').hidden  = !sign;
+  document.getElementById('panel-voice').hidden = sign;
+}
+bSign.onclick  = () => setMode(true);
+bVoice.onclick = () => setMode(false);
+
+// ── Demo fallback trigger buttons (shown only when camera is unavailable) ──
+const signButtonsWrap = document.getElementById('sign-buttons');
+for (const id of SIGN_IDS) {
+  const b = document.createElement('button');
+  b.textContent = id;
+  b.onclick = () => submitIntent(parseSign(id, 'rani'));
+  signButtonsWrap.appendChild(b);
+}
+
+// ── Camera init & MediaPipe Tasks Vision ───────────────────────────────────
+// Using @mediapipe/tasks-vision via jsDelivr.
+// API: FilesetResolver + HandLandmarker (new Tasks API — not legacy @mediapipe/hands).
+// runningMode: "VIDEO" with detectForVideo per animation frame.
+// result.landmarks[0] gives 21 {x,y,z} normalized landmarks for the first hand.
+// Landmarks are processed on-device only and never stored (R6.2/R6.3).
+
+const MEDIAPIPE_VERSION = '0.10.14';
+const CDN_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MEDIAPIPE_VERSION}`;
+const WASM_URL  = `${CDN_BASE}/wasm`;
+const BUNDLE_URL = `${CDN_BASE}/vision_bundle.mjs`;
+// Hand landmarker model (hosted on CDN, fetched lazily by the SDK):
+const MODEL_URL = `${CDN_BASE}/wasm/hand_landmarker.task`;
+
+let handLandmarker = null;        // set after init
+let cameraActive   = false;       // true once getUserMedia succeeds
+let holdTracker    = createHoldTracker({ holdMs: 600, graceMs: 83 });
+
+function showCameraError(msg) {
+  cameraError.textContent = msg;
+  cameraError.style.display = 'block';
+  demoFallback.hidden = false;
+  document.getElementById('demo-fallback-label').textContent =
+    '🎮 Demo without camera (confirmation flow still works)';
+}
+
+async function initCamera() {
+  const video = document.getElementById('camera-video');
+
+  // 1. Request camera.
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+  } catch (e) {
+    showCameraError(
+      'Camera access denied or unavailable. Use the demo buttons below to try the confirmation flow.'
+    );
+    // Also show notice in teach section
+    teachCameraNotice.textContent = 'Camera unavailable';
+    teachCameraNotice.style.display = 'block';
+    return;
+  }
+
+  video.srcObject = stream;
+  await video.play();
+  cameraActive = true;
+
+  // 2. Load MediaPipe Tasks Vision from CDN.
+  let FilesetResolver, HandLandmarker;
+  try {
+    ({ FilesetResolver, HandLandmarker } = await import(BUNDLE_URL));
+  } catch (e) {
+    showCameraError(
+      'Failed to load MediaPipe from CDN. Check your internet connection and reload.'
+    );
+    return;
+  }
+
+  // 3. Create HandLandmarker.
+  try {
+    const vision = await FilesetResolver.forVisionTasks(WASM_URL);
+    handLandmarker = await HandLandmarker.createFromOptions(vision, {
+      baseOptions: { modelAssetPath: MODEL_URL, delegate: 'GPU' },
+      runningMode: 'VIDEO',
+      numHands: 1,
+    });
+  } catch (e) {
+    showCameraError(
+      'Failed to initialize hand recognizer. Make sure you are using Chrome on Android.'
+    );
+    return;
+  }
+
+  // 4. Render loop — process only new frames.
+  let lastVideoTime = -1;
+  function renderLoop() {
+    if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+      lastVideoTime = video.currentTime;
+      const result = handLandmarker.detectForVideo(video, performance.now());
+      processHandResult(result);
+    }
+    requestAnimationFrame(renderLoop);
+  }
+  renderLoop();
+}
+
+// Hold start time for progress bar
+let holdStartTime = null;
+
+function processHandResult(result) {
+  // result.landmarks[0] = array of 21 {x,y,z} for first hand; empty array when no hand.
+  const landmarks = result.landmarks && result.landmarks[0];
+
+  if (!landmarks || landmarks.length === 0) {
+    signStatus.textContent = '';
+    holdBar.style.width = '0%';
+    holdStartTime = null;
+    holdTracker.feed(null, performance.now());
+    return;
+  }
+
+  // Landmarks are processed here and immediately discarded — never stored (R6.2).
+  const dict = loadDictionary();
+  const match = matchSign(landmarks, dict);
+  const now = performance.now();
+  const emitted = holdTracker.feed(match, now);
+
+  if (match) {
+    // Update progress bar based on 600 ms hold.
+    if (holdStartTime === null) holdStartTime = now;
+    const pct = Math.min(100, ((now - holdStartTime) / 600) * 100);
+    holdBar.style.width = `${pct}%`;
+    signStatus.textContent = `✋ ${match.signId}`;
+  } else {
+    holdBar.style.width = '0%';
+    holdStartTime = null;
+    signStatus.textContent = '';
+  }
+
+  if (emitted) {
+    holdStartTime = null;
+    holdBar.style.width = '0%';
+    const intent = parseSign(emitted, 'rani', match ? match.score : 1);
+    if (intent) submitIntent(intent);
+  }
+}
+
+// ── Teach-a-sign flow ──────────────────────────────────────────────────────
+// State for active teach session.
+let teachState = null; // { signId, samples: [] } | null
+
+function renderSignList() {
+  signList.innerHTML = '';
+  const dict = loadDictionary();
+  for (const id of SIGN_IDS) {
+    const taught = !!dict[id];
+    const row = document.createElement('div');
+    row.className = 'sign-row';
+
+    const label = document.createElement('span');
+    label.className = 'sign-label';
+    label.textContent = id;
+
+    const pill = document.createElement('span');
+    pill.className = `sign-status-pill ${taught ? 'pill-taught' : 'pill-untaught'}`;
+    pill.textContent = taught ? 'Taught' : 'Not taught';
+
+    const teachBtn = document.createElement('button');
+    teachBtn.textContent = taught ? '🔄 Re-teach' : '✏️ Teach';
+    teachBtn.onclick = () => startTeach(id);
+
+    row.appendChild(label);
+    row.appendChild(pill);
+    row.appendChild(teachBtn);
+
+    if (taught) {
+      const delBtn = document.createElement('button');
+      delBtn.textContent = '🗑 Delete';
+      delBtn.onclick = () => {
+        const d = loadDictionary();
+        delete d[id];
+        saveDictionary(d);
+        renderSignList();
+      };
+      row.appendChild(delBtn);
+    }
+
+    signList.appendChild(row);
+  }
+}
+
+function startTeach(signId) {
+  if (!cameraActive) {
+    teachCameraNotice.textContent = 'Camera is not available. The teach flow requires a live camera.';
+    teachCameraNotice.style.display = 'block';
+    teachActive.style.display = 'block';
+    teachCaptureBtn.style.display = 'none';
+    return;
+  }
+  teachCameraNotice.style.display = 'none';
+  teachCaptureBtn.style.display = '';
+  teachState = { signId, samples: [] };
+  teachActiveTitle.textContent = `Teaching: ${signId}`;
+  updateTeachProgress();
+  teachActive.style.display = 'block';
+}
+
+function updateTeachProgress() {
+  if (!teachState) return;
+  const n = teachState.samples.length;
+  teachProgress.textContent = `Sample ${n}/3 — hold the sign and press Capture`;
+}
+
+teachCaptureBtn.onclick = () => {
+  if (!teachState) return;
+  // Grab the latest landmarks from the camera.
+  const video = document.getElementById('camera-video');
+  if (!handLandmarker || video.readyState < 2) return;
+
+  const result = handLandmarker.detectForVideo(video, performance.now());
+  const landmarks = result.landmarks && result.landmarks[0];
+  if (!landmarks || landmarks.length === 0) {
+    teachProgress.textContent = '⚠ No hand visible. Show your hand and try again.';
+    return;
+  }
+
+  // Store the raw landmark array (21 {x,y,z}) as a sample.
+  // Normalisation happens inside makeTemplate — landmarks discarded after (R6.2).
+  teachState.samples.push(landmarks);
+  if (teachState.samples.length < 3) {
+    updateTeachProgress();
+    return;
+  }
+
+  // All 3 samples recorded — build template and save.
+  const template = makeTemplate(teachState.samples);
+  if (template) {
+    const dict = loadDictionary();
+    dict[teachState.signId] = template;
+    saveDictionary(dict);
+  }
+  teachState = null;
+  teachActive.style.display = 'none';
+  teachProgress.textContent = '';
+  renderSignList();
+};
+
+teachCancelBtn.onclick = () => {
+  teachState = null;
+  teachActive.style.display = 'none';
+};
+
+// ── Voice mode ─────────────────────────────────────────────────────────────
+// interimResults = true: display live transcript in #heard as it arrives.
+// isFinal check: only parse+route when the recognition is committed (R1).
+// Existing candidate-language detection unchanged.
+
+document.getElementById('listen').onclick = () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const heard = document.getElementById('heard');
+  if (!SR) { heard.textContent = S().noSR; return; }
+
+  const candidates = candidateLangs(detected, navigator.language);
+  let attempt = 0;
+
+  const tryNext = () => {
+    if (attempt >= candidates.length) { announceBoth(S().unrecognised, V().unrecognised); return; }
+    const code = candidates[attempt++];
+    const rec = new SR();
+    rec.lang         = PACKS[code].speechLang;
+    rec.interimResults = true;
+    rec.continuous   = false;
+
+    rec.onresult = (ev) => {
+      // Collect all results from resultIndex onward.
+      let interimText = '';
+      let finalText   = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const transcript = ev.results[i][0].transcript;
+        if (ev.results[i].isFinal) finalText += transcript;
+        else interimText += transcript;
+      }
+
+      // Show interim as faded italic while speaking.
+      if (interimText) {
+        heard.textContent = interimText;
+        heard.classList.add('interim');
+      }
+
+      // On final result: attempt to parse and route.
+      if (finalText) {
+        heard.textContent = finalText;
+        heard.classList.remove('interim');
+        const hit = parseVoiceAny(finalText, actor);
+        if (hit) {
+          if (hit.lang !== detected) { detected = hit.lang; applyStrings(); heard.textContent = finalText; }
+          speak(PACKS[hit.lang].ui.heard(finalText));
+          submitIntent(hit.intent);
+        } else {
+          // This language didn't understand it — try next candidate language.
+          tryNext();
+        }
+      }
+    };
+
+    rec.onerror  = () => tryNext();
+    rec.onnomatch = () => tryNext();
+    rec.start();
+  };
+
+  tryNext();
+};
+
+// ── Contacts setup screen ──────────────────────────────────────────────────
+// Loads persisted contacts at startup; shows DEMO placeholders when absent.
+
+function renderContactsForm() {
+  const c = activeContacts || DEMO_CONTACTS;
+  const isDemo = usingDemoContacts();
+
+  document.getElementById('contact-rani-name').value  = c.rani.name;
+  document.getElementById('contact-rani-phone').value = c.rani.phone;
+  document.getElementById('contact-sari-name').value  = c.sari.name;
+  document.getElementById('contact-sari-phone').value = c.sari.phone;
+
+  // Label DEMO state clearly (Bu Sari's screen rule: plain language)
+  const demoBadge = isDemo ? ' <span class="demo-badge">DEMO</span>' : '';
+  document.getElementById('contacts-rani-label').innerHTML = 'Rani' + demoBadge;
+  document.getElementById('contacts-sari-label').innerHTML = 'Bu Sari' + demoBadge;
+
+  const descEl = document.getElementById('contacts-desc');
+  if (isDemo) {
+    descEl.textContent = 'Contacts below are DEMO placeholders. Enter real numbers and tap Save to use them.';
+  } else {
+    descEl.textContent = 'Real contacts saved. Edit and save again to update.';
+  }
+}
+
+document.getElementById('contacts-save-btn').onclick = () => {
+  const raniName  = document.getElementById('contact-rani-name').value.trim();
+  const raniPhone = normalisePhone(document.getElementById('contact-rani-phone').value);
+  const sariName  = document.getElementById('contact-sari-name').value.trim();
+  const sariPhone = normalisePhone(document.getElementById('contact-sari-phone').value);
+
+  const proposed = {
+    rani: { name: raniName, phone: raniPhone },
+    sari: { name: sariName, phone: sariPhone },
+  };
+  const v = validateContacts(proposed);
+  const statusEl = document.getElementById('contacts-status');
+  if (!v.ok) {
+    statusEl.textContent = `⚠ ${v.error}`;
+    statusEl.style.color = '#b91c1c';
+    return;
+  }
+  try {
+    saveContacts(proposed);
+    activeContacts = proposed;
+    statusEl.textContent = '✅ Contacts saved.';
+    statusEl.style.color = '#065f46';
+    renderContactsForm();
+  } catch (e) {
+    statusEl.textContent = `⚠ ${e.message}`;
+    statusEl.style.color = '#b91c1c';
+  }
+};
+
+// ── Boot ───────────────────────────────────────────────────────────────────
+activeContacts = loadContacts(); // null → will use DEMO_CONTACTS
+applyStrings();
+renderSignList();
+renderContactsForm();
+renderLog();
+initCamera();
+</script>
+</body>
+</html>
