@@ -441,13 +441,45 @@ h1 {
 /* Camera */
 #camera-wrap {
   position: relative;
-  margin-bottom: 14px;
+  margin-bottom: 0;
   border-radius: var(--radius-md);
   overflow: hidden;
   box-shadow: var(--shadow-md);
   background: #000;
   aspect-ratio: 4/3;
   max-width: 480px;
+}
+
+#camera-status {
+  font-size: 15px;
+  color: var(--text-muted);
+  min-height: 20px;
+  margin: 4px 0 8px;
+}
+
+#camera-retry-btn {
+  font-size: 18px;
+  font-weight: 700;
+  padding: 12px 22px;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: var(--c-indigo-9);
+  color: #fff;
+  cursor: pointer;
+  margin: 10px 0 6px;
+  display: block;
+}
+
+#camera-error .diag {
+  font-size: 12px;
+  opacity: .8;
+  white-space: pre-wrap;
+  margin-top: 8px;
+}
+
+#camera-error .hint {
+  font-size: 15px;
+  margin-top: 6px;
 }
 
 #camera-video {
@@ -1022,6 +1054,7 @@ h1 {
     <div id="camera-wrap">
       <video id="camera-video" autoplay playsinline muted></video>
     </div>
+    <div id="camera-status" role="status"></div>
 
     <!-- Detected sign + hold bar -->
     <div id="sign-status" aria-live="polite"></div>
@@ -1267,22 +1300,29 @@ for (const id of SIGN_IDS) {
 }
 
 // ── Camera init & MediaPipe Tasks Vision ───────────────────────────────────
-// Using @mediapipe/tasks-vision via jsDelivr.
-// API: FilesetResolver + HandLandmarker (new Tasks API — not legacy @mediapipe/hands).
+// Using @mediapipe/tasks-vision via CDN (jsDelivr with unpkg fallback).
+// API: FilesetResolver + HandLandmarker (Tasks API — not legacy @mediapipe/hands).
 // runningMode: "VIDEO" with detectForVideo per animation frame.
 // result.landmarks[0] gives 21 {x,y,z} normalized landmarks for the first hand.
 // Landmarks are processed on-device only and never stored (R6.2/R6.3).
 
 const MEDIAPIPE_VERSION = '0.10.14';
-const CDN_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MEDIAPIPE_VERSION}`;
-const WASM_URL  = `${CDN_BASE}/wasm`;
-const BUNDLE_URL = `${CDN_BASE}/vision_bundle.mjs`;
-// Hand landmarker model (hosted on CDN, fetched lazily by the SDK):
-const MODEL_URL = `${CDN_BASE}/wasm/hand_landmarker.task`;
+const CDN_BASES = [
+  `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MEDIAPIPE_VERSION}`,
+  `https://unpkg.com/@mediapipe/tasks-vision@${MEDIAPIPE_VERSION}`,
+];
+// Correct model path — the .task file lives on Google's model storage, not in the npm package.
+const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 
 let handLandmarker = null;        // set after init
 let cameraActive   = false;       // true once getUserMedia succeeds
 let holdTracker    = createHoldTracker({ holdMs: 600, graceMs: 83 });
+
+// Guards so initRecognizer never runs twice concurrently or re-runs after success.
+let recognizerBusy  = false;
+let recognizerReady = false;
+
+const cameraStatusEl = document.getElementById('camera-status');
 
 function showCameraError(msg) {
   cameraError.textContent = msg;
@@ -1290,6 +1330,80 @@ function showCameraError(msg) {
   demoFallback.hidden = false;
   document.getElementById('demo-fallback-label').textContent =
     '🎮 Demo without camera (confirmation flow still works)';
+}
+
+// Render loop — extracted so initRecognizer can call it after any successful attempt.
+function startRenderLoop(video) {
+  let lastVideoTime = -1;
+  function renderLoop() {
+    if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+      lastVideoTime = video.currentTime;
+      const result = handLandmarker.detectForVideo(video, performance.now());
+      processHandResult(result);
+    }
+    requestAnimationFrame(renderLoop);
+  }
+  renderLoop();
+}
+
+// Try one (delegate, CDN base) pair. Throws on any failure.
+async function loadRecognizer(delegate, cdnBase) {
+  const { FilesetResolver, HandLandmarker } = await import(`${cdnBase}/vision_bundle.mjs`);
+  const vision = await FilesetResolver.forVisionTasks(`${cdnBase}/wasm`);
+  return HandLandmarker.createFromOptions(vision, {
+    baseOptions: { modelAssetPath: MODEL_URL, delegate },
+    runningMode: 'VIDEO',
+    numHands: 1,
+  });
+}
+
+// Ladder of attempts: GPU·jsDelivr → CPU·jsDelivr → CPU·unpkg.
+const ATTEMPTS = [
+  { delegate: 'GPU', base: CDN_BASES[0], label: 'GPU · jsDelivr' },
+  { delegate: 'CPU', base: CDN_BASES[0], label: 'CPU · jsDelivr' },
+  { delegate: 'CPU', base: CDN_BASES[1], label: 'CPU · unpkg'    },
+];
+
+function showRecognizerFailure(errors) {
+  const videoEl = document.getElementById('camera-video');
+  cameraError.innerHTML =
+    'The hand recognizer could not start.' +
+    '<br><button id="camera-retry-btn" type="button">🔄 Retry</button>' +
+    '<div class="hint">Check your internet connection, then tap Retry. The demo buttons below still work.</div>' +
+    `<div class="diag">${errors.join('\n')}</div>`;
+  cameraError.style.display = 'block';
+  demoFallback.hidden = false;
+  document.getElementById('demo-fallback-label').textContent =
+    '🎮 Demo without camera (confirmation flow still works)';
+  document.getElementById('camera-retry-btn').onclick = () => initRecognizer(videoEl);
+  appendLog({ type: 'camera', result: 'recognizer failed: ' + errors[0] });
+  renderLog();
+}
+
+async function initRecognizer(video) {
+  if (recognizerReady || recognizerBusy) return;
+  recognizerBusy = true;
+
+  const errors = [];
+  for (let i = 0; i < ATTEMPTS.length; i++) {
+    const { delegate, base, label } = ATTEMPTS[i];
+    cameraStatusEl.textContent = `Starting hand recognizer… attempt ${i + 1} of ${ATTEMPTS.length} (${label})`;
+    try {
+      handLandmarker = await loadRecognizer(delegate, base);
+      recognizerReady = true;
+      recognizerBusy  = false;
+      cameraStatusEl.textContent = '✋ Hand recognizer ready';
+      cameraError.style.display = 'none';
+      startRenderLoop(video);
+      return;
+    } catch (e) {
+      errors.push(`attempt ${i + 1} (${label}): ${e && e.message ? e.message : String(e)}`);
+    }
+  }
+
+  recognizerBusy = false;
+  cameraStatusEl.textContent = '';
+  showRecognizerFailure(errors);
 }
 
 async function initCamera() {
@@ -1313,43 +1427,8 @@ async function initCamera() {
   await video.play();
   cameraActive = true;
 
-  // 2. Load MediaPipe Tasks Vision from CDN.
-  let FilesetResolver, HandLandmarker;
-  try {
-    ({ FilesetResolver, HandLandmarker } = await import(BUNDLE_URL));
-  } catch (e) {
-    showCameraError(
-      'Failed to load MediaPipe from CDN. Check your internet connection and reload.'
-    );
-    return;
-  }
-
-  // 3. Create HandLandmarker.
-  try {
-    const vision = await FilesetResolver.forVisionTasks(WASM_URL);
-    handLandmarker = await HandLandmarker.createFromOptions(vision, {
-      baseOptions: { modelAssetPath: MODEL_URL, delegate: 'GPU' },
-      runningMode: 'VIDEO',
-      numHands: 1,
-    });
-  } catch (e) {
-    showCameraError(
-      'Failed to initialize hand recognizer. Make sure you are using Chrome on Android.'
-    );
-    return;
-  }
-
-  // 4. Render loop — process only new frames.
-  let lastVideoTime = -1;
-  function renderLoop() {
-    if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
-      lastVideoTime = video.currentTime;
-      const result = handLandmarker.detectForVideo(video, performance.now());
-      processHandResult(result);
-    }
-    requestAnimationFrame(renderLoop);
-  }
-  renderLoop();
+  // 2. Load MediaPipe via the attempt ladder (GPU→CPU, jsDelivr→unpkg).
+  initRecognizer(video);
 }
 
 // Hold start time for progress bar
