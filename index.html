@@ -942,6 +942,80 @@ h1 {
   }
 }
 
+/* ═══════════════════════════════════════════════════════════
+   TUTORIAL BUTTON (in .mode-row)
+═══════════════════════════════════════════════════════════ */
+#tutorial-btn {
+  font-size: 16px;
+  font-weight: 700;
+  padding: 10px 18px;
+  border-radius: 100px;
+  border: 2px solid var(--c-indigo-9);
+  background: transparent;
+  color: var(--c-indigo-9);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+#tutorial-btn:hover {
+  background: rgba(79,70,229,.08);
+}
+#tutorial-btn:focus-visible {
+  outline: 3px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   TUTORIAL PANEL
+═══════════════════════════════════════════════════════════ */
+#tut-progress {
+  font-size: 14px;
+  color: var(--text-muted);
+  font-weight: 700;
+  letter-spacing: .03em;
+}
+#tut-title {
+  font-size: 22px;
+  margin: 6px 0 8px;
+}
+#tut-text {
+  font-size: 17px;
+  line-height: 1.55;
+}
+.tut-nav {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+.tut-nav button {
+  font-size: 16px;
+  font-weight: 700;
+  padding: 10px 18px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  border: 2px solid var(--border);
+  background: var(--bg-card-alt);
+  color: var(--text-primary);
+  transition: background 0.15s, border-color 0.15s;
+}
+.tut-nav button:focus-visible {
+  outline: 3px solid var(--border-focus);
+  outline-offset: 2px;
+}
+#tut-next {
+  background: var(--c-indigo-9);
+  border-color: var(--c-indigo-9);
+  color: #fff;
+}
+#tut-next:hover {
+  background: var(--c-indigo-8);
+  border-color: var(--c-indigo-8);
+}
+#tut-back[disabled] {
+  opacity: .4;
+  cursor: default;
+}
+
 /* Hand quality readiness pill */
 #hand-quality {
   font-size: 17px;
@@ -1026,6 +1100,7 @@ h1 {
     <button id="mode-voice" aria-pressed="false"></button>
   </div>
   <span id="lang-indicator" role="status"></span>
+  <button id="tutorial-btn" type="button">🎓 Tutorial</button>
 </div>
 
 <!-- ══ BANNER ══ -->
@@ -1043,6 +1118,18 @@ h1 {
     <div id="countdown" role="status" aria-live="polite"></div>
   </div>
 </div>
+
+<!-- ══ TUTORIAL PANEL ══ -->
+<section id="tutorial-panel" class="card" hidden>
+  <div id="tut-progress"></div>
+  <h2 id="tut-title"></h2>
+  <p id="tut-text"></p>
+  <div class="tut-nav">
+    <button id="tut-back" type="button">← Back</button>
+    <button id="tut-next" type="button">Next →</button>
+    <button id="tut-exit" type="button">Exit tutorial</button>
+  </div>
+</section>
 
 <!-- ══ SIGN PANEL ══ -->
 <section id="panel-sign">
@@ -1726,6 +1813,130 @@ document.getElementById('contacts-save-btn').onclick = () => {
     statusEl.style.color = '#b91c1c';
   }
 };
+
+// ── Tutorial ───────────────────────────────────────────────────────────────
+// Pure UI layer: reads cameraActive and calls startTeach / speak (defined above).
+// Does NOT submit intents, does NOT touch localStorage.
+
+const TUT_STEPS = [
+  {
+    title: 'Two people, two modes, one bridge',
+    text: 'Rani is deaf and signs to the camera. Bu Sari is blind and speaks. SignAble turns both into the same phone actions — and a sensitive action only runs when the OTHER person confirms it. That is cross-confirmation. This tutorial walks you through one full loop.',
+    spoken: 'SignAble bridges sign language and voice into shared phone actions. A sensitive action only runs when the other person confirms it — that is cross-confirmation.',
+    onShow: null,
+  },
+  {
+    title: 'Teach a sign',
+    text: 'Every family teaches its own signs. We opened the teach flow for the sign "kirim-lokasi" (send location) below. Hold that sign in front of the camera and press "📸 Capture sample" three times. No camera? The app shows a "Demo without camera" panel instead — the rest of the loop still works with its buttons.',
+    spoken: 'The teach flow for "kirim-lokasi" is now open below. Hold the sign in front of the camera and press Capture sample three times.',
+    onShow: 'teach',
+  },
+  {
+    title: 'Perform the sign — it becomes an intent',
+    text: 'Now hold the "kirim-lokasi" sign in front of the camera until the bar fills (or tap "kirim-lokasi" in the demo panel). Watch the big banner: it shows what Rani wants, and the ring counts down 60 seconds. The app also says it out loud for Bu Sari.',
+    spoken: 'Hold the sign until the bar fills. The banner shows the pending intent and the ring counts down 60 seconds.',
+    onShow: 'top',
+  },
+  {
+    title: 'Confirm from the OTHER mode',
+    text: 'A sign alone cannot finish a sensitive action. Switch to Voice Mode at the top, tap "🎤 Speak now" and say "ya" (yes). The confirmation must come from the other person, through their mode — try confirming by sign instead and the app will refuse.',
+    spoken: 'Switch to Voice Mode and say "ya" to confirm. Confirmation from the same mode is refused — it must come from the other person.',
+    onShow: 'top',
+  },
+  {
+    title: 'It executes — and it is logged',
+    text: 'When the confirmation lands, the banner turns green ("Done") and the action runs through the phone\'s own apps. Scroll down to the Audit log: every intent, confirmation and cancellation is written there, with who confirmed it. Nothing is recorded — only the log lines.',
+    spoken: 'The banner turns green and the action runs. The audit log below records every intent and confirmation — no recordings, only log lines.',
+    onShow: 'log',
+  },
+  {
+    title: 'Three safety rules',
+    text: '1) Same person, same mode? Confirmation refused. 2) Say or sign "tidak" (no) and the action is cancelled — the log shows who stopped it. 3) No confirmation within 60 seconds? The request expires and nothing runs. You are ready — tap Exit and try the real thing.',
+    spoken: 'Three rules: same mode confirms nothing; saying or signing "tidak" cancels instantly; no confirmation in 60 seconds expires the request.',
+    onShow: null,
+  },
+];
+
+let tutIndex = -1; // -1 = closed
+
+const tutorialPanel   = document.getElementById('tutorial-panel');
+const tutProgressEl   = document.getElementById('tut-progress');
+const tutTitleEl      = document.getElementById('tut-title');
+const tutTextEl       = document.getElementById('tut-text');
+const tutBackBtn      = document.getElementById('tut-back');
+const tutNextBtn      = document.getElementById('tut-next');
+const tutExitBtn      = document.getElementById('tut-exit');
+const tutorialBtn     = document.getElementById('tutorial-btn');
+
+function tutorialSpeak(text) {
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US';
+    speechSynthesis.speak(u);
+  } catch (_) {}
+}
+
+function runOnShow(key) {
+  if (key === 'teach') {
+    const teachSection = document.getElementById('teach-section');
+    if (teachSection) teachSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (cameraActive) startTeach('kirim-lokasi');
+  } else if (key === 'top') {
+    window.scrollTo(0, 0);
+  } else if (key === 'log') {
+    const logCard = document.getElementById('log');
+    if (logCard) logCard.closest('.card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function renderTutStep() {
+  const step = TUT_STEPS[tutIndex];
+  const total = TUT_STEPS.length;
+
+  tutProgressEl.textContent = `Step ${tutIndex + 1} of ${total}`;
+  tutTitleEl.textContent    = step.title;
+  tutTextEl.textContent     = step.text;
+
+  tutBackBtn.disabled = tutIndex === 0;
+  tutNextBtn.textContent = tutIndex === total - 1 ? 'Finish ✓' : 'Next →';
+
+  if (step.onShow) runOnShow(step.onShow);
+
+  tutorialSpeak(step.spoken);
+}
+
+function openTutorial() {
+  tutIndex = 0;
+  tutorialPanel.hidden = false;
+  tutorialPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  renderTutStep();
+}
+
+function closeTutorial() {
+  tutorialPanel.hidden = true;
+  tutIndex = -1;
+  try { speechSynthesis.cancel(); } catch (_) {}
+}
+
+tutorialBtn.onclick = openTutorial;
+
+tutNextBtn.onclick = function () {
+  if (tutIndex === TUT_STEPS.length - 1) {
+    closeTutorial();
+  } else {
+    tutIndex += 1;
+    renderTutStep();
+  }
+};
+
+tutBackBtn.onclick = function () {
+  if (tutIndex > 0) {
+    tutIndex -= 1;
+    renderTutStep();
+  }
+};
+
+tutExitBtn.onclick = closeTutorial;
 
 // ── Boot ───────────────────────────────────────────────────────────────────
 activeContacts = loadContacts(); // null → will use DEMO_CONTACTS
